@@ -17,6 +17,11 @@
 # Binary: $TRIVALENT_BIN, else ./result/bin/trivalent. The unwrapped binary is
 # read from `nix eval .#trivalent.passthru.unwrapped` when available.
 #
+# The vendor launcher drops flags outside its allowlist (--headless, --dump-dom
+# among them). The wrapped runs therefore use a temporary copy of the FHS
+# launcher that binds a test-only /etc/trivalent/trivalent.conf with
+# ALLOW_UNSAFE_FLAGS="true". That changes argument filtering and nothing else.
+#
 # Exit codes:
 #   0   wrapped sandbox adequate AND matches unwrapped AND page rendered
 #   50  wrapped browser sandbox inadequate (userns or seccomp missing, or setuid seen)
@@ -28,8 +33,8 @@
 
 set -uo pipefail
 REAL_URL="${1:-https://example.org}"
-NEED=(strace)
-for t in "${NEED[@]}"; do command -v "$t" >/dev/null || exec nix --extra-experimental-features "nix-command flakes" shell nixpkgs#strace -c "$0" "$@"; done
+NEED=(strace bwrap)
+for t in "${NEED[@]}"; do command -v "$t" >/dev/null || exec nix --extra-experimental-features "nix-command flakes" shell nixpkgs#strace nixpkgs#bubblewrap -c "$0" "$@"; done
 
 WRAP_BIN="${TRIVALENT_BIN:-./result/bin/trivalent}"
 [ -x "$WRAP_BIN" ] || {
@@ -44,6 +49,26 @@ wd="$(mktemp -d)"
 trap 'rm -rf "$wd"' EXIT
 SFILTER='trace=unshare,clone,clone3,setuid,setresuid,seccomp,prctl,execve'
 
+# test copy of the FHS launcher with the extra conf bound in (see header)
+printf 'ALLOW_UNSAFE_FLAGS="true"\n' >"$wd/trivalent.conf"
+TEST_BIN="$wd/trivalent-selfcheck"
+awk -v conf="$wd/trivalent.conf" '
+  /-container-init "\$@"/ { print "  --ro-bind " conf " /etc/trivalent/trivalent.conf"; n++ }
+  { print }
+  END { exit n == 1 ? 0 : 1 }
+' "$(readlink -f "$WRAP_BIN")" >"$TEST_BIN" || {
+  echo "$WRAP_BIN is not the buildFHSEnv launcher this script knows (no single container-init line)" >&2
+  exit 51
+}
+chmod +x "$TEST_BIN"
+
+# The unwrapped binary has none of the wrapper's preload masks, and a system
+# allocator preload (environment.memoryAllocator) aborts it at start.
+TRACE_PREFIX=()
+if [ -e /etc/ld-nix.so.preload ]; then
+  TRACE_PREFIX=(bwrap --dev-bind / / --ro-bind /dev/null "$(readlink -f /etc/ld-nix.so.preload)" --)
+fi
+
 run_traced() { # <tag> <cmd...>
   local tag="$1"
   shift
@@ -53,8 +78,10 @@ run_traced() { # <tag> <cmd...>
   # page: virtual-time 30 s + a 90 s Chromium --timeout, the whole launch capped
   # at 180 s wall-clock (a full hang -> rc 124 -> caller treats it as exit 51,
   # not a 6 h job).
+  local prefix=()
+  [ "$tag" = unwrapped ] && prefix=("${TRACE_PREFIX[@]}")
   timeout 180 \
-    strace -f -qq -s 200 -e "$SFILTER" -o "$wd/trace-$tag.log" \
+    "${prefix[@]}" strace -f -qq -s 200 -e "$SFILTER" -o "$wd/trace-$tag.log" \
     "$@" --headless=new --no-first-run --no-default-browser-check --disable-gpu \
     --user-data-dir="$prof" --virtual-time-budget=30000 --timeout=90000 \
     --dump-dom "$REAL_URL" >"$wd/dom-$tag.html" 2>"$wd/err-$tag.log"
@@ -79,7 +106,7 @@ echo "[selfcheck] wrapped  : $WRAP_BIN"
 echo "[selfcheck] unwrapped : ${UNWRAP_BIN:-<unavailable>}"
 echo "[selfcheck] url       : $REAL_URL"
 
-run_traced wrapped "$WRAP_BIN" || {
+run_traced wrapped "$TEST_BIN" || {
   echo "launch failed" >&2
   exit 51
 }
@@ -140,19 +167,29 @@ if [ -n "$SENTINEL_SO" ]; then
 
   SENTINEL_LOG="$hits" \
     LD_PRELOAD="$SENTINEL_SO" LD_AUDIT="$SENTINEL_SO" LD_PROFILE="$SENTINEL_SO" \
-    "$WRAP_BIN" --headless=new --no-first-run --no-default-browser-check \
+    "$TEST_BIN" --headless=new --no-first-run --no-default-browser-check \
     --disable-gpu --user-data-dir="$sprof" about:blank \
     >"$wd/sentinel-out.log" 2>"$wd/sentinel-err.log" &
   spid=$!
   sleep 6
-  kids="$(pgrep -P "$spid" 2>/dev/null || true) $(pgrep -f "user-data-dir=$sprof" 2>/dev/null || true)"
+  # only processes running the browser ELF count: the launcher bash and the
+  # outer bwrap are SUPPOSED to carry the preload we handed them.
   mapped=0
-  for p in $spid $kids; do
-    [ -r "/proc/$p/maps" ] && grep -q 'libsentinel\.so' "/proc/$p/maps" 2>/dev/null && mapped=1
+  inspected=0
+  for p in $(pgrep -f "user-data-dir=$sprof" 2>/dev/null || true); do
+    case "$(readlink "/proc/$p/exe" 2>/dev/null)" in
+    */trivalent/trivalent | */chrome_crashpad_handler) ;;
+    *) continue ;;
+    esac
+    [ -r "/proc/$p/maps" ] || continue
+    inspected=$((inspected + 1))
+    grep -q 'libsentinel\.so' "/proc/$p/maps" 2>/dev/null && mapped=1
   done
+  echo "[selfcheck] preload probe inspected $inspected browser processes"
   kill "$spid" 2>/dev/null || true
   wait "$spid" 2>/dev/null || true
-  pkill -x trivalent 2>/dev/null || true
+  # only this probe's processes -- never the user's running browser
+  pkill -f "user-data-dir=$sprof" 2>/dev/null || true
 
   browser_hits="$(grep -E '/trivalent$|chrome_crashpad|type=zygote' "$hits" 2>/dev/null || true)"
   if [ ! -s "$hits" ]; then
@@ -165,6 +202,8 @@ if [ -n "$SENTINEL_SO" ]; then
     [ -n "$browser_hits" ] && printf '  %s\n' "$browser_hits" >&2
     [ "$mapped" -eq 1 ] && echo "  (libsentinel.so found in a browser /proc/<pid>/maps)" >&2
     exit 55
+  elif [ "$inspected" -eq 0 ]; then
+    echo "[selfcheck] WARN: no running browser process to inspect -- preload check inconclusive" >&2
   else
     echo "[selfcheck] preload scrub OK: sentinel entered only pre-exec helpers, never the browser"
   fi
