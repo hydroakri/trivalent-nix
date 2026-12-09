@@ -83,8 +83,9 @@ All green on **x86_64-linux and aarch64-linux**, all in `nix flake check` / CI
 - **nixpkgs-drift gate** (`checks.trivalent` -> `installCheckPhase`) and
   **`checks.launcher-scrub`** (the `LD_PRELOAD` scrub, behavioural) and
   **`verify/40-review.sh`** (independent review: fingerprint + trusted-root pins).
-- **F4** (binary needs `GLIBC_2.43` -> pinned Fedora glibc, per arch) and **F5**
-  (sandbox parity, no setuid helper) verified -- `F4-F5-RESULTS.md`.
+- **F4** (binary needs `GLIBC_2.43` -> nixpkgs glibc when it is new enough,
+  else a pinned Fedora glibc) and **F5** (sandbox parity, no setuid helper) --
+  `F4-F5-RESULTS.md`.
 - **Unattended auto-update + drift CI** -- both arches, see [Automation](#automation).
 
 ## How the verification works
@@ -185,19 +186,21 @@ the supply chain checked.
 
 The package is a Fedora RPM patchelf'd against nixpkgs libs and FHS-wrapped, so
 nixpkgs movement can break it -- always **loud, at build time, before deploy**.
-`installCheckPhase` (`nix build` / `checks.trivalent`) does four layers on the
+`installCheckPhase` (`nix build` / `checks.trivalent`) checks these layers on the
 patched binary: (1) interpreter + every direct `DT_NEEDED` resolves in RPATH;
 (2) full transitive `ld.so --list` closure, any `not found` fails; (3) real
 load + relocation (`trivalent --version`) -- catches `GLIBC_2.x not found`,
-`undefined symbol`; (4) the vendor `trivalent.sh` still `exec bwrap`s.
+`undefined symbol`; (3b) the dlopen()'d NSS modules
+load under the same loader; (4) the vendor `trivalent.sh` still `exec bwrap`s.
 
 | drift | caught by |
 |---|---|
 | a `runtimeLibs` attr renamed/removed | eval error |
 | a runtime lib bumps SONAME | layer 1 |
 | a transitive dep drifts / goes missing | layer 2 |
-| glibc / a lib ABI-incompatible | layer 3 (`glibcStrategy = "nixpkgs"` fails the build, not just at launch) |
-| nixpkgs glibc reaches the Fedora one | nothing breaks -- default `glibcStrategy = "fedora-rpm"` is version-independent (frozen `glibc-2.43-2.fc44`) |
+| glibc / a lib ABI-incompatible | layer 3 / 3b |
+| nixpkgs glibc >= 2.43 | `glibcStrategy` defaults to `"nixpkgs"`; older nixpkgs gets `"fedora-rpm"` (frozen `glibc-2.43-2.fc44`) |
+| a dlopen()'d NSS module cannot load | layer 3b |
 | upstream rewrites `trivalent.sh` | layer 4 |
 | upstream drops/moves the `LD_PRELOAD` scrub | `checks.launcher-scrub` red; `verify/30` exit 55 (the `env -u` wrapper still holds -- the check just surfaces it) |
 | `buildFHSEnv` `-bwrap` rename / stops honouring `extraBwrapArgs` | build fails / `checks.launcher-scrub` WIRING FAIL; AppArmor attach glob -- `CHECK_APPARMOR=1 verify/30-sandbox-selfcheck.sh` |

@@ -6,12 +6,15 @@
 # Its log + the shell-flow log ship in $out/share/trivalent/supply-chain-logs/.
 #
 # ---------------------------------------------------------------------------
-# F4 (glibc symbol compatibility) -- STATUS: measured on omen15, see
-#   ../F4-F5-RESULTS.md. The Trivalent binary references GLIBC_2.43
-#   (readelf -V); nixpkgs-unstable is glibc 2.42. `glibcStrategy = "nixpkgs"`
-#   (Branch A, autoPatchelfHook) is retained and runnable but FAILS at load
-#   time with a 2.43 version error. `glibcStrategy = "fedora-rpm"` (Branch B)
-#   is the default: patch the interpreter + rpath onto a Fedora 44 glibc tree.
+# F4 (glibc symbol compatibility) -- see ../F4-F5-RESULTS.md. The Trivalent
+#   binary references GLIBC_2.43 (readelf -V). The nixpkgs libs it loads are
+#   built against nixpkgs' glibc, so the process must run on a glibc at least
+#   that new:
+#     nixpkgs glibc >= 2.43 -> "nixpkgs" (Branch A, autoPatchelfHook), default.
+#     nixpkgs glibc <  2.43 -> "fedora-rpm" (Branch B): patch the interpreter +
+#                              rpath onto a pinned Fedora 44 glibc tree.
+#   Branch B on a nixpkgs glibc NEWER than the pinned tree crashes at runtime:
+#   dlopen'd libs (NSS -> sqlite, mesa -> LLVM) need the newer symbols.
 #
 # F5 (sandbox call-path parity under the FHS wrapper) -- STATUS: measured on
 #   omen15, see ../F4-F5-RESULTS.md. The RPM ships NO setuid chrome-sandbox
@@ -83,7 +86,9 @@
   # `verified` is lib/verify.nix's output dir -- its trivalent.rpm is the src, so
   # nothing unverified can enter the build.
   versionInfo,
-  glibcStrategy ? "fedora-rpm", # "fedora-rpm" (F4 branch B, default) | "nixpkgs" (branch A)
+  # "nixpkgs" (F4 branch A) | "fedora-rpm" (branch B). 2.43 is what the vendor
+  # binary needs; installCheck layer 3 goes red if upstream raises that.
+  glibcStrategy ? if lib.versionAtLeast glibc.version "2.43" then "nixpkgs" else "fedora-rpm",
 }:
 let
   inherit (versionInfo) versionRelease version;
@@ -244,6 +249,8 @@ let
     #      breaks like `GLIBC_2.43 not found` / `undefined symbol` that trace
     #      mode cannot see. A clean env-only failure (no display, minimal /proc
     #      in the sandbox) is tolerated; a linker error is not.
+    #   3b. `ld.so --list` on the NSS modules, which are dlopen()'d and so are
+    #      invisible to 1-3; a failure there kills the browser on first HTTPS
     #   4. the vendor launcher still has the structure F5 depends on
     doInstallCheck = true;
     installCheckPhase = ''
@@ -259,6 +266,8 @@ let
         [ -e "$interp" ] || fail "interpreter '$interp' does not exist"
         rpath="$(patchelf --print-rpath "$bin")"
         IFS=: read -ra dirs <<< "$rpath"
+        # Branch A: autoPatchelf leaves glibc out of RPATH, ld.so searches it itself
+        ${lib.optionalString (glibcStrategy == "nixpkgs") ''dirs+=("${glibc}/lib")''}
 
         # (1) direct DT_NEEDED resolve by filename
         while read -r so; do
@@ -267,7 +276,7 @@ let
           [ -n "$found" ] || fail "DT_NEEDED '$so' not resolvable in rpath (attr rename / soname bump?)"
         done < <(patchelf --print-needed "$bin")
 
-        # (2) full transitive closure via the (Fedora) ld.so
+        # (2) full transitive closure via the binary's own ld.so
         list="$("$interp" --list "$bin" 2>&1 || true)"
         if printf '%s\n' "$list" | grep -q 'not found'; then
           printf '%s\n' "$list" | grep 'not found' >&2
@@ -300,9 +309,22 @@ let
         #     just the RPATH libs) -- a removed export / soname / glibc-symbol
         #     break anywhere in that graph fails here. LD_BIND_NOW is belt-and-
         #     suspenders in case a future Trivalent build drops the flag.
-        #     NOT covered: libraries dlopen()'d at runtime (GL/VA-API drivers,
-        #     pipewire/cups modules, libsecret) -- that is verify/30's job.
+        #     NOT covered: libraries dlopen()'d at runtime. NSS modules are (3b)
+        #     below; GL/VA-API drivers, pipewire/cups modules and libsecret are
+        #     verify/30's job.
         if [ "$(basename "$bin")" = trivalent ]; then
+          # (3b) the dlopen()'d NSS modules, under the same loader + search path
+          for so in libsoftokn3.so libfreeblpriv3.so libnssckbi.so; do
+            mod="${lib.getLib nss}/lib/$so"
+            [ -e "$mod" ] || fail "NSS module '$so' missing (nss layout changed)"
+            if ! mlist="$("$interp" --library-path "$rpath" --list "$mod" 2>&1)" \
+              || printf '%s\n' "$mlist" | grep -q 'not found'; then
+              printf '%s\n' "$mlist" | grep -v '=>' >&2
+              fail "NSS module '$so' cannot load under $interp"
+            fi
+          done
+          echo "  dlopen'd NSS modules load"
+
           vout="$(timeout 40 env -i HOME="$TMPDIR" PATH=/noexist LD_BIND_NOW=1 \
                     "$bin" --version 2>&1 || true)"
           if printf '%s\n' "$vout" | grep -Eq "version \`GLIBC_[0-9.]+' not found|undefined symbol|error while loading shared|cannot open shared object|relocation error"; then
@@ -371,6 +393,11 @@ buildFHSEnv {
     "--ro-bind-try"
     "/dev/null"
     "/etc/ld.so.preload"
+    # nixpkgs' ld.so (Branch A) reads this one instead; NixOS
+    # environment.memoryAllocator writes it.
+    "--ro-bind-try"
+    "/dev/null"
+    "/etc/ld-nix.so.preload"
   ];
 
   targetPkgs =
