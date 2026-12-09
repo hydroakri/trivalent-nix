@@ -39,9 +39,9 @@ prov_verify_bundle() {
       --certificate-github-workflow-ref "refs/heads/$branch" \
       --type slsaprovenance1 \
       --digest "$sha" --digestAlg sha256 2>&1)" || {
-      printf '%s\n' "$out"
-      return 1
-    }
+        printf '%s\n' "$out"
+        return 1
+      }
     ;;
   https://slsa.dev/provenance/v0.2)
     bid_re="$(printf '%s' "$legacy" | sed 's/[.[\*^$()+?{|]/\\&/g')"
@@ -52,9 +52,9 @@ prov_verify_bundle() {
       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
       --type slsaprovenance \
       --digest "$sha" --digestAlg sha256 2>&1)" || {
-      printf '%s\n' "$out"
-      return 1
-    }
+        printf '%s\n' "$out"
+        return 1
+      }
     ;;
   *)
     echo "unrecognised predicateType: $ptype"

@@ -131,7 +131,7 @@ fetch() {
     u="$a"
     break
     ;;
-  esac done
+  esac; done
   case "$u" in
   http://127.0.0.1[:/]* | http://localhost[:/]*)
     curl -fsSL --retry 5 --retry-connrefused "$@"
