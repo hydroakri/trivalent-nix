@@ -71,8 +71,8 @@ jobs:
 
   # Non-blocking signal: does .#trivalent build against nixpkgs other than the
   # one in flake.lock? NOT a required check -- the primary target is
-  # unstable-following consumers and glibcStrategy = "fedora-rpm" is
-  # nixpkgs-version-independent. `nixos-unstable` here is HEAD (ahead of the
+  # unstable-following consumers. glibcStrategy follows nixpkgs' glibc version,
+  # so each channel may exercise a different branch. `nixos-unstable` here is HEAD (ahead of the
   # lock -> catches drift a day before update-flake-lock.yml); the stable
   # channel is the release-following consumer path (bump at each NixOS release).
   matrix-nixpkgs:
@@ -81,7 +81,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        channel: [nixos-unstable, nixos-26.05]
+        channel: [nixos-unstable, nixos-26.05, nixos-26.11]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:

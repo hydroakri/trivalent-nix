@@ -2,12 +2,10 @@
 # unpacked straight from Fedora's own RPM.
 #
 # Why this exists: Trivalent is compiled in a `fedora:44` container (glibc 2.43).
-# nixpkgs-unstable currently ships glibc 2.42, so the binary references
-# `GLIBC_2.43` symbol versions that the nixpkgs loader cannot satisfy. Branch A
-# (autoPatchelfHook against nixpkgs glibc) is still implemented in
-# mk-trivalent.nix and MUST be run on the target before choosing between them --
-# see ../F4-F5-RESULTS.md. This file is the fallback that pairs the vendor
-# binary with a vendor loader.
+# On a nixpkgs with an older glibc the nixpkgs loader cannot satisfy its
+# `GLIBC_2.43` symbol versions, so the vendor binary is paired with a vendor
+# loader. Used only then -- mk-trivalent.nix picks Branch A on glibc >= 2.43.
+# See ../F4-F5-RESULTS.md.
 #
 # The version/hash below are pinned and updated by the same flow that updates
 # the Trivalent RPM (they move far less often -- only when Fedora's base glibc

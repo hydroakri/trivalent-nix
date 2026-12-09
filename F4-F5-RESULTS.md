@@ -16,6 +16,26 @@ build toolchain. A plain version bump does not require re-deciding.
 
 ## F4 -- glibc symbol compatibility
 
+### 2026-12-09: default moved to Branch A
+
+nixpkgs reached `glibc 2.44`, newer than the pinned Fedora tree (2.43). Branch B
+then built cleanly but crashed at runtime: nixpkgs' `libsqlite3.so` (dlopen()'d
+through NSS `libsoftokn3.so`) and `libLLVM` (mesa) need `GLIBC_2.44`, giving
+`FATAL:crypto/nss_util.cc:146 nss_error=-5925` on the first HTTPS load. On
+omen15 (x86_64, Trivalent `158.0.8127.88`) Branch A loaded the same page with no
+NSS or glibc error.
+
+`glibcStrategy` now defaults to `"nixpkgs"` when nixpkgs glibc >= 2.43 and to
+`"fedora-rpm"` otherwise. installCheck layer 3b covers the NSS modules.
+Branch A's loader reads `/etc/ld-nix.so.preload`, not `/etc/ld.so.preload`, so
+the outer bwrap now masks both. One side effect: `passthru.unwrapped` run
+directly on a host with `environment.memoryAllocator` set aborts with
+`fatal allocator error`; use the wrapped package.
+
+The sections below are the 2026-09 measurements, kept as history.
+
+### 2026-09: original measurement
+
 **Question:** can the vendor binary run against nixpkgs glibc (Branch A), or does
 it need a Fedora glibc (Branch B)?
 

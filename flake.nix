@@ -63,9 +63,6 @@
               inherit verified;
               verifyLogDir = ./verify/logs + "/${pin.versionRelease}";
             };
-            # F4: default "fedora-rpm" (branch B). "nixpkgs" (branch A) is
-            # retained but load-fails on GLIBC_2.43 -- see F4-F5-RESULTS.md.
-            glibcStrategy = "fedora-rpm";
           };
           default = self.packages.${system}.trivalent;
         }
@@ -317,6 +314,10 @@
                 { grep -q -- '--ro-bind-try' "$bw" && grep -q '/etc/ld.so.preload' "$bw"; } || {
                   echo "WIRING FAIL: outer bwrap no longer masks /etc/ld.so.preload"
                   echo "  (extraBwrapArgs dropped from mk-trivalent.nix, or this buildFHSEnv ignores it)."
+                  exit 1
+                }
+                grep -q '/etc/ld-nix.so.preload' "$bw" || {
+                  echo "WIRING FAIL: outer bwrap no longer masks /etc/ld-nix.so.preload"
                   exit 1
                 }
                 initsc="$(grep -oE '/nix/store/[a-z0-9]+-trivalent-[0-9.]+-init' "$bw" | head -n1)"
