@@ -31,8 +31,7 @@ jobs:
       # independent review layer -- fingerprint drift (R1) + trusted-root pin (R4)
       - run: ./verify/40-review.sh
 
-      - name: F5 sandbox parity (informational)
-        continue-on-error: true
+      - name: F5 sandbox parity
         run: |
           # ubuntu-24.04 restricts unprivileged user namespaces for unconfined
           # binaries -- Chromium's namespace sandbox needs them.
@@ -61,8 +60,7 @@ jobs:
 
       - run: ./verify/40-review.sh
 
-      - name: F5 sandbox parity (informational)
-        continue-on-error: true
+      - name: F5 sandbox parity
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           sudo sysctl -w kernel.unprivileged_userns_clone=1 || true
