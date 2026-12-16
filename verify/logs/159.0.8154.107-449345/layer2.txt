@@ -1,0 +1,18 @@
+== layer 2: repodata detached signature ==
+-- gpg --verify repomd.xml.asc repomd.xml
+gpg: Signature made Wed Dec 16 01:56:40 2026 UTC
+gpg:                using EDDSA key 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41
+gpg: Good signature from "secureblueadmin <secureblueadmin@proton.me>" [unknown]
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs to the owner.
+Primary key fingerprint: 26B4 463E D8F3 13BC 7E3F  BDF9 D922 3AF0 F47B 3E41
+[GNUPG:] NEWSIG
+[GNUPG:] KEY_CONSIDERED 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41 0
+[GNUPG:] SIG_ID ns/9SsK1E7u89CZ7s61WXZKizRI 2026-12-16 1797386200
+[GNUPG:] GOODSIG D9223AF0F47B3E41 secureblueadmin <secureblueadmin@proton.me>
+[GNUPG:] VALIDSIG 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41 2026-12-16 1797386200 0 4 0 22 10 00 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41
+[GNUPG:] TRUST_UNDEFINED 0 pgp
+VALIDSIG primary key: 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41  rc=0
+primary.xml sha256: expected 6816b0f4e0b15aa7970315f30a2cd75e811d9e18fa8a10a19a6f9c1ad5fda342 got 6816b0f4e0b15aa7970315f30a2cd75e811d9e18fa8a10a19a6f9c1ad5fda342
+repodata trivalent: 159.0.8154.107-449345  loc=Packages/trivalent-159.0.8154.107-449345.aarch64.rpm  sha256=cc15a8a70c8d595ca7311670563818af3f5e31be3726f9284afdaf3f47850c09
+OK: layer 2 verified; repodata-blessed sha256 = cc15a8a70c8d595ca7311670563818af3f5e31be3726f9284afdaf3f47850c09
