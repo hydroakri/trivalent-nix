@@ -18,11 +18,12 @@ check() { # <want-rc> <signer> <sha> <label>
   if { [ "$1" = ok ] && [ $rc -eq 0 ]; } || { [ "$1" = bad ] && [ $rc -ne 0 ]; }; then
     echo "PASS  $4"
   else
-    echo "FAIL  $4 (rc=$rc)"; fail=1
+    echo "FAIL  $4 (rc=$rc)"
+    fail=1
   fi
 }
-check ok  "$SLSA_SIGNER_ID"      "$SHA" "pinned series accepts the v0.2.3 patch tag"
-check bad "$BASE@refs/tags/v0.3"  "$SHA" "a different minor series is refused"
+check ok "$SLSA_SIGNER_ID" "$SHA" "pinned series accepts the v0.2.3 patch tag"
+check bad "$BASE@refs/tags/v0.3" "$SHA" "a different minor series is refused"
 check bad "$BASE@refs/tags/v0.20" "$SHA" "v0.2 does not prefix-match v0.20.x"
 check bad "$SLSA_SIGNER_ID" 0000000000000000000000000000000000000000000000000000000000000000 "wrong digest is refused"
 exit $fail
