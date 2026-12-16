@@ -31,6 +31,9 @@ jobs:
       # independent review layer -- fingerprint drift (R1) + trusted-root pin (R4)
       - run: ./verify/40-review.sh
 
+      # signer-series pin regression (#77): offline, real v0.2.3 provenance fixture
+      - run: nix shell nixpkgs#cosign nixpkgs#jq -c ./verify/98-signer-series-test.sh
+
       - name: F5 sandbox parity
         run: |
           # ubuntu-24.04 restricts unprivileged user namespaces for unconfined
@@ -59,6 +62,9 @@ jobs:
       - run: nix build .#trivalent .#supply-chain --print-build-logs
 
       - run: ./verify/40-review.sh
+
+      # signer-series pin regression (#77): offline, real v0.2.3 provenance fixture
+      - run: nix shell nixpkgs#cosign nixpkgs#jq -c ./verify/98-signer-series-test.sh
 
       - name: F5 sandbox parity
         run: |

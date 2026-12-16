@@ -112,6 +112,7 @@ a real kernel). Exit codes are the judgement:
 | `00-bootstrap-key.sh` | acquire the key from **two independent channels**, check both vs `fingerprint.env`, append a `KEY-PROVENANCE.md` row | `0` ok · `40` mismatch, writes nothing (F1) · `41` network |
 | `30-sandbox-selfcheck.sh [url]` | strace wrapped **and** unwrapped browser on a real URL: userns + seccomp-bpf, no setuid path, sets match, DOM non-empty, `LD_PRELOAD` sentinel never reaches the browser | `0` ok · `50` sandbox inadequate · `52` empty DOM · `53` wrapped≠unwrapped · `55` preload reached the browser |
 | `40-review.sh` | independent review layer (R1 fingerprint, R2 version-map, R3 pass-criterion, R4 trusted-root). In `ci.yml`. | `0` REVIEW: PASS |
+| `98-signer-series-test.sh` | offline: the SLSA signer pin accepts patch tags of its series (`v0.2.N`), refuses other series / a wrong digest. In `ci.yml`. | `0` all pass |
 | `99-negative-tests.sh` | proves the fail-closed paths return those codes | `0` all fail-closed |
 
 ## Automation
