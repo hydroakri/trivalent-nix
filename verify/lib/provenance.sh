@@ -24,16 +24,21 @@ prov_predicate_type() {
 # printed "Verified OK".
 prov_verify_bundle() {
   local bundle=$1 root=$2 sha=$3 signer=$4 legacy=$5 uri=$6 branch=$7
-  local ptype bid_re out
+  local ptype bid_re sig_re out
   ptype="$(prov_predicate_type "$bundle")" || return 1
   case "$ptype" in
   https://slsa.dev/provenance/v1)
     # identity = the attesting workflow; the repo/ref extensions bind the run
     # to the source repository and branch that triggered it.
+    # $signer is the attesting workflow pinned to a release SERIES (e.g. ...@refs/tags/v0.2):
+    # patch releases of that series (v0.2.N) verify, anything else fails closed.
+    # Upstream picks up slsa-framework/actions patch tags on its own schedule, and an
+    # exact-tag pin turned each of those into a false "supply chain HALTED" (#77).
+    sig_re="$(printf '%s' "$signer" | sed 's/[.[\*^$()+?{|]/\\&/g')"
     out="$(cosign verify-blob-attestation \
       --bundle "$bundle" \
       --trusted-root "$root" \
-      --certificate-identity "$signer" \
+      --certificate-identity-regexp "^${sig_re}\\.[0-9]+\$" \
       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
       --certificate-github-workflow-repository "${uri#github.com/}" \
       --certificate-github-workflow-ref "refs/heads/$branch" \
