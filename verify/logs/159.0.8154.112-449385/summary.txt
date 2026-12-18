@@ -1,0 +1,11 @@
+version-release : 159.0.8154.112-449385
+arch            : aarch64
+rpm             : trivalent-159.0.8154.112-449385.aarch64.rpm
+rpm sha256      : 66cab096e7fe324defb7a36c5e7eb2a6ee161707674753d09adc5c51732f4720
+repodata sha256 : 66cab096e7fe324defb7a36c5e7eb2a6ee161707674753d09adc5c51732f4720
+signing key fpr : 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41  (pinned 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41)
+slsa signer     : https://github.com/slsa-framework/actions/.github/workflows/attest_actions.yml@refs/tags/v0.2
+layer 1 (rpm sig)      exit: 0
+layer 2 (repodata sig) exit: 0
+layer 3 (provenance)   exit: 0
+RESULT: PASS
