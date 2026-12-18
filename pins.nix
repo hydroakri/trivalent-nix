@@ -30,40 +30,40 @@
   # refreshes the snapshot alongside each bump.
 
   x86_64 = {
-    versionRelease = "159.0.8154.107-449345"; # trivalent-x86_64-vr
-    version = "159.0.8154.107"; # trivalent-x86_64-ver
+    versionRelease = "159.0.8154.112-449385"; # trivalent-x86_64-vr
+    version = "159.0.8154.112"; # trivalent-x86_64-ver
 
-    rpmUrl = "https://repo.secureblue.dev/Packages/trivalent-159.0.8154.107-449345.x86_64.rpm"; # trivalent-x86_64-url
-    rpmHash = "sha256-hV9Pdcn/CQ87oMeuCzRf6XdBN/bz1mslMlN4ExbzBQU="; # trivalent-x86_64-hash
-    rpmSha256 = "855f4f75c9ff090f3ba0c7ae0b345fe9774137f6f3d66b253253781316f30505"; # trivalent-x86_64-sha256
+    rpmUrl = "https://repo.secureblue.dev/Packages/trivalent-159.0.8154.112-449385.x86_64.rpm"; # trivalent-x86_64-url
+    rpmHash = "sha256-p4KeEKT3yamNdnbBFDuwpHLOcOH7Qe5bXolOTtv2tTA="; # trivalent-x86_64-hash
+    rpmSha256 = "a7829e10a4f7c9a98d7676c1143bb0a472ce70e1fb41ee5b5e894e4edbf6b530"; # trivalent-x86_64-sha256
 
     # signed repo metadata (repomd.xml{,.asc}, primary.xml.zst) is a vendored
     # snapshot in verify/repodata/ -- GPG-checked in lib/verify.nix layer 2, not
     # pinned here, because upstream rewrites repomd.xml on every publish.
 
     # SLSA provenance (immutable per release tag)
-    intotoUrl = "https://github.com/secureblue/Trivalent/releases/download/159.0.8154.107-449345-x86_64/provenance.intoto.json";
-    intotoHash = "sha256-3+NVAAw8wrXlGiSpLcTvBCi6jdWMAtj7wHXGA3GB5xk=";
+    intotoUrl = "https://github.com/secureblue/Trivalent/releases/download/159.0.8154.112-449385-x86_64/provenance.intoto.json";
+    intotoHash = "sha256-FshsdXNTSF58xBK+pHXKxGzlKLzFrSkFBBu6xqZ7BTU=";
 
-    # verified: 2026-12-16  layers 1+2+3 = 0/0/0  key 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41
+    # verified: 2026-12-18  layers 1+2+3 = 0/0/0  key 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41
   };
 
   aarch64 = {
-    versionRelease = "159.0.8154.107-449345"; # trivalent-aarch64-vr
-    version = "159.0.8154.107"; # trivalent-aarch64-ver
+    versionRelease = "159.0.8154.112-449385"; # trivalent-aarch64-vr
+    version = "159.0.8154.112"; # trivalent-aarch64-ver
 
-    rpmUrl = "https://repo.secureblue.dev/Packages/trivalent-159.0.8154.107-449345.aarch64.rpm"; # trivalent-aarch64-url
-    rpmHash = "sha256-zBWopwyNWVynMRZwVjgYrz9eMb43JvkoSv2vP0eFDAk="; # trivalent-aarch64-hash
-    rpmSha256 = "cc15a8a70c8d595ca7311670563818af3f5e31be3726f9284afdaf3f47850c09"; # trivalent-aarch64-sha256
+    rpmUrl = "https://repo.secureblue.dev/Packages/trivalent-159.0.8154.112-449385.aarch64.rpm"; # trivalent-aarch64-url
+    rpmHash = "sha256-Zsqwluf+Mk3vt6NsXn6ypu4WFwdnR1PQmtxcUXMvRyA="; # trivalent-aarch64-hash
+    rpmSha256 = "66cab096e7fe324defb7a36c5e7eb2a6ee161707674753d09adc5c51732f4720"; # trivalent-aarch64-sha256
 
     # signed repo metadata (repomd.xml{,.asc}, primary.xml.zst) is a vendored
     # snapshot in verify/repodata/ -- GPG-checked in lib/verify.nix layer 2, not
     # pinned here, because upstream rewrites repomd.xml on every publish.
 
     # SLSA provenance (immutable per release tag)
-    intotoUrl = "https://github.com/secureblue/Trivalent/releases/download/159.0.8154.107-449345-aarch64/provenance.intoto.json";
-    intotoHash = "sha256-XRk1jf45Tjx2MFJD4seBavt0/6Ed5mNZr2W8pXATa4Q=";
+    intotoUrl = "https://github.com/secureblue/Trivalent/releases/download/159.0.8154.112-449385-aarch64/provenance.intoto.json";
+    intotoHash = "sha256-mZ4EaL94T6w/4RgQsDBKGyGuPfkeQ4Ptza65xq0QVsM=";
 
-    # verified: 2026-12-16  layers 1+2+3 = 0/0/0  key 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41
+    # verified: 2026-12-18  layers 1+2+3 = 0/0/0  key 26B4463ED8F313BC7E3FBDF9D9223AF0F47B3E41
   };
 }
